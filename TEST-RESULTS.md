@@ -1,0 +1,15 @@
+# Test results
+
+## Phase 1 — Foundation
+
+Review: open the static site root and the four placeholder views directly, then refresh. Confirm the configured base path and the passing checks before approving Phase 2.
+
+Deferred: game rules and session tests (Phase 2), playable journeys and screen accessibility (Phase 3), artwork and PNG (Phase 4), full gameplay and release smoke checks (Phase 5).
+
+- November 26, 2026, 5:00 p.m. EST — `npm install`: expected dependencies to install; failed because the sandbox could not resolve the npm registry. All verification checks were unrun in this attempt.
+- November 26, 2026, 5:01 p.m. EST — Network retry: expected dependencies and Chromium to install; cancelled after slow registry metadata requests. Verification was unrun. Switched to the available dependency cache and Chromium.
+- November 26, 2026, 5:04 p.m. EST — Foundation suite: expected all seven checks to pass. Format and lint passed; type check, Vitest, and build failed because the TypeScript config referenced the old SvelteKit defaults. Browser and Axe suites could not start without a build.
+- November 26, 2026, 5:05 p.m. EST — Retried the foundation suite after updating the TypeScript config. Format, lint, types, Vitest (3 tests), and the production build passed. Playwright could not bind the sandboxed preview port; outside the sandbox it reached the preview but could not launch the missing Chromium revision. Axe was unrun in these attempts. The temporary npm setup did not include `npx`, so the browser download was retried via the local Playwright executable.
+- November 26, 2026, 5:06 p.m. EST — `playwright install chromium --only-shell`: expected bundled Chromium to install; the CDN timed out and the retry was cancelled. Browser and Axe checks were unrun. CI still uses bundled Chromium.
+- November 26, 2026, 5:09 p.m. EST — Foundation suite with installed Chrome: format, lint, types, Vitest, and build passed as expected. Browser locator checks failed because this Chrome lacked `checkVisibility`. Axe was unrun. Retried with cached Chromium.
+- November 26, 2026, 5:11 p.m. EST — Expected formatting, lint, strict type/Svelte checks, route loading, reloads, and Axe to pass. `npm run format:check`, `npm run lint`, `npm run check`, `npm run test:e2e` (5/5), and `npm run test:a11y` (1/1) passed using the project base path and cached Chromium. The production build and Vitest had already passed in the preceding run. GitHub Actions and live Pages verification were pending push.

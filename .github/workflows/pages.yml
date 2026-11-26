@@ -1,0 +1,66 @@
+name: Verify and publish Pages
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      PAGES_BASE_PATH: ${{ vars.PAGES_BASE_PATH || (endsWith(github.repository, '.github.io') && '/') || format('/{0}', github.event.repository.name) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - id: format
+        run: npm run format:check
+      - id: lint
+        run: npm run lint
+      - id: types
+        run: npm run check
+      - id: unit
+        run: npm run test:unit
+      - id: build
+        run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - id: browser
+        run: npm run test:e2e
+      - id: axe
+        run: npm run test:a11y
+      - if: github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build
+      - name: Record verification results
+        if: always()
+        run: |
+          {
+            printf '\n## CI verification — %s\n\n' "$(date -u +'%Y-%m-%d %H:%M:%S UTC')"
+            echo 'Verify and publish Pages: expected every foundation check to pass.'
+            echo 'Observed: format=${{ steps.format.outcome }}, lint=${{ steps.lint.outcome }}, types=${{ steps.types.outcome }}, unit=${{ steps.unit.outcome }}, build=${{ steps.build.outcome }}, browser=${{ steps.browser.outcome }}, Axe=${{ steps.axe.outcome }}.'
+            echo 'Empty or skipped results were not run. Later-phase checks are deferred.'
+          } >> TEST-RESULTS.md
+          cat TEST-RESULTS.md >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency: github-pages
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
