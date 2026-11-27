@@ -1,6 +1,8 @@
 # Art Conservator
 
-Phase 4 is a playable preview with original Canvas artwork and local PNG export. [V4 specification](SPECV4-Submission.md) is the implementation contract.
+**[Play Art Conservator on GitHub Pages](https://shreek3724.github.io/IS218IntegratedGame/)** — enter any nickname and the demo password `art-demo`.
+
+Restore Golden Valley, download the finished painting as a PNG, and review completed runs in Restoration History. See the [V4 specification](SPECV4-Submission.md), [recorded test results](TEST-RESULTS.md), and [latest UI update](https://github.com/shreek3724/IS218IntegratedGame/issues/6).
 
 ## Run locally
 
