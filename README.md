@@ -4,6 +4,8 @@
 
 Restore Golden Valley, download the finished painting as a PNG, and review completed runs in Restoration History. See the [V4 specification](SPECV4-Submission.md), [recorded test results](TEST-RESULTS.md), and [latest UI update](https://github.com/shreek3724/IS218IntegratedGame/issues/6).
 
+Project Record: https://github.com/shreek3724/IS218-Review-1-Plan-Creative-Game/blob/main/project_record.md
+
 ## Run locally
 
 Use Node.js 24 and npm. Run `npm ci` and `npm run dev` for the development site.
