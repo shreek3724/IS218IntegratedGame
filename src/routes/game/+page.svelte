@@ -1,5 +1,6 @@
 <script lang="ts">
   import Solvents from "../../lib/components/Solvents.svelte";
+  import ToolIcon from "../../lib/components/ToolIcon.svelte";
   import PaintingCanvas from "../../lib/components/PaintingCanvas.svelte";
   import Tutorial from "../../lib/components/Tutorial.svelte";
   import { tools, validMixture, type Cell } from "../../lib/domain/game";
@@ -58,7 +59,16 @@
 </script>
 
 {#if board}
-  <div class="split">
+  {@const canApply =
+    !!board.cell && !!board.tool && validMixture(board.mixture)}
+  {#snippet applyButton(placement: string)}
+    <button
+      class="apply-solvent {placement}"
+      disabled={!canApply}
+      onclick={apply}>Apply Solvent</button
+    >
+  {/snippet}
+  <div class="split restoration">
     <section class="card">
       <h1>{board.painting.title}</h1>
       <label
@@ -87,62 +97,86 @@
           </div>
         </PaintingCanvas>
       </div>
+      {@render applyButton("apply-mobile")}
     </section>
-    <section class="card">
-      <p>
-        Restoration progress: {board.correctMoves} / {board.painting.layers.reduce(
-          (total, layer) => total + layer.cells.length,
-          0,
-        )} treatments
-      </p>
-      <h2>{board.layer.title}</h2>
-      <h3>Current note</h3>
-      <ul>
-        {#each board.layer.clues as clue (clue)}<li>{clue}</li>{/each}
-      </ul>
-      <p>
-        Layer objective: {board.rows.flat().filter((cell) => cell.cleared)
-          .length} / {board.layer.cells.length} target cells cleared.
-      </p>
-      <p>Select a cell and a tool before applying solvent.</p>
-      <fieldset>
-        <legend>Tools</legend>
-        {#each tools as tool (tool)}
-          <button
-            aria-pressed={board.tool === tool}
-            onclick={() =>
-              view.update((store) => {
-                if (store.game) store.game.tool = tool;
-              })}>{toolLabels[tool]}</button
-          >
-        {/each}
-      </fieldset>
-      <p>
-        Selected cell: {board.cell ?? "None"} · Tool: {board.tool
-          ? toolLabels[board.tool]
-          : "None"}
-      </p>
-      <Solvents
-        mixture={board.mixture}
-        change={(index, value) =>
-          view.update((store) => {
-            const game = store.game;
-            game?.setSolvent(index, value);
-            return game?.mixture[index] ?? null;
-          })}
-      />
-      <button
-        disabled={!board.cell || !board.tool || !validMixture(board.mixture)}
-        onclick={apply}>Apply Solvent</button
+    <div class="restoration-controls">
+      <section
+        class="card restoration-progress"
+        aria-label="Restoration progress"
       >
-      <button
-        onclick={() => {
-          view.update((store) => store.restart());
-          feedback = "Painting restarted.";
-        }}>Restart Painting</button
-      >
-      <p role="status">{feedback}</p>
-    </section>
+        <p>
+          Restoration progress: {board.correctMoves} / {board.painting.layers.reduce(
+            (total, layer) => total + layer.cells.length,
+            0,
+          )} treatments
+        </p>
+        <ol class="layer-steps" aria-label="Restoration layers">
+          {#each board.painting.layers as layer, index (layer.title)}
+            <li
+              aria-current={index === board.layerIndex ? "step" : undefined}
+              class:done={index < board.layerIndex}
+              aria-label={`${layer.title}: ${index < board.layerIndex ? "completed" : index === board.layerIndex ? "in progress" : "upcoming"}`}
+            >
+              {index + 1}
+            </li>
+          {/each}
+        </ol>
+      </section>
+      <section class="card restoration-note">
+        <h2>{board.layer.title}</h2>
+        <h3>Current note</h3>
+        <ul>
+          {#each board.layer.clues as clue (clue)}<li>{clue}</li>{/each}
+        </ul>
+        <p>
+          Layer objective: {board.rows.flat().filter((cell) => cell.cleared)
+            .length} / {board.layer.cells.length} target cells cleared.
+        </p>
+        <p>Select a cell and a tool before applying solvent.</p>
+      </section>
+      <section class="card">
+        <fieldset class="tool-picker">
+          <legend>Tools</legend>
+          <div class="tool-options">
+            {#each tools as tool (tool)}
+              <button
+                aria-pressed={board.tool === tool}
+                onclick={() =>
+                  view.update((store) => {
+                    if (store.game) store.game.tool = tool;
+                  })}><ToolIcon {tool} />{toolLabels[tool]}</button
+              >
+            {/each}
+          </div>
+        </fieldset>
+        <p>
+          Selected cell: {board.cell ?? "None"} · Tool: {board.tool
+            ? toolLabels[board.tool]
+            : "None"}
+        </p>
+      </section>
+      <section class="card">
+        <Solvents
+          mixture={board.mixture}
+          change={(index, value) =>
+            view.update((store) => {
+              const game = store.game;
+              game?.setSolvent(index, value);
+              return game?.mixture[index] ?? null;
+            })}
+        />
+      </section>
+      {@render applyButton("apply-desktop")}
+      <div class="restoration-footer">
+        <button
+          onclick={() => {
+            view.update((store) => store.restart());
+            feedback = "Painting restarted.";
+          }}>Restart Painting</button
+        >
+        <p role="status">{feedback}</p>
+      </div>
+    </div>
   </div>
   {#if tutorial}<Tutorial
       onclose={() => {

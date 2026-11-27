@@ -168,3 +168,133 @@ dialog::backdrop {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+.restoration-controls {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+}
+.restoration-controls > .card {
+  margin: 0;
+  padding: 1rem 1.25rem;
+}
+.restoration-progress > p,
+.restoration-note > h2 {
+  margin-top: 0;
+}
+.restoration-note {
+  border-left: 0.4rem solid #e8d18c;
+}
+.layer-steps {
+  display: flex;
+  gap: 0.45rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.layer-steps li {
+  flex: 1;
+  text-align: center;
+  border: 1px solid transparent;
+  border-radius: 0.65rem;
+  padding: 0.3rem;
+  background: #edf0e8;
+}
+.layer-steps li.done {
+  background: #c4d8bd;
+}
+.layer-steps li[aria-current="step"] {
+  border-color: #9274b1;
+  background: #e9def3;
+}
+.tool-picker,
+.solvent-picker {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.tool-picker legend,
+.solvent-picker legend {
+  font-weight: 650;
+  margin-bottom: 0.6rem;
+}
+.tool-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.tool-options button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.25rem;
+  min-height: 5rem;
+  padding: 0.35rem;
+  background: #f1f5ec;
+}
+.mix-layout {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.solvent-inputs {
+  flex: 1 1 13rem;
+  min-width: 0;
+}
+.solvent-inputs p {
+  display: flex;
+  gap: 0.6rem;
+  align-items: end;
+  margin: 0.5rem 0;
+}
+.solvent-inputs label {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  font-size: 0.9rem;
+}
+.solvent-inputs label:first-child {
+  flex: 1;
+}
+.solvent-inputs input[type="range"] {
+  width: 100%;
+  margin: 0;
+  min-height: 2rem;
+}
+.mix-preview {
+  width: 6rem;
+  margin: 0.25rem auto;
+  text-align: center;
+  font-size: 0.85rem;
+}
+.mix-preview svg {
+  display: block;
+  width: 100%;
+}
+.apply-solvent {
+  width: 100%;
+  min-height: 2.75rem;
+  font-weight: 700;
+  background: #b7cdb0;
+}
+.apply-mobile {
+  margin-top: 0.85rem;
+}
+.apply-desktop {
+  display: none;
+}
+.restoration-footer > p:empty {
+  display: none;
+}
+@media (min-width: 52rem) {
+  .restoration {
+    grid-template-columns: 1.1fr 1fr;
+  }
+  .apply-mobile {
+    display: none;
+  }
+  .apply-desktop {
+    display: block;
+  }
+}

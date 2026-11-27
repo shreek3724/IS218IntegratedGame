@@ -111,6 +111,17 @@ test("mobile tutorial, layout, keyboard selection, and solvent boundaries", asyn
     (await button(page, "Swab").boundingBox())!.y,
   );
   const apply = button(page, "Apply Solvent");
+  const progress = page.getByRole("region", { name: "Restoration progress" });
+  const boardBox = (await board.boundingBox())!;
+  const applyBox = (await apply.boundingBox())!;
+  expect(applyBox.y).toBeGreaterThan(boardBox.y + boardBox.height);
+  expect(applyBox.y + applyBox.height).toBeLessThan(
+    (await progress.boundingBox())!.y,
+  );
+  const liquid = page.getByTestId("mixture-liquid");
+  await expect(liquid).toHaveAttribute("height", "0");
+  for (const name of ["Swab", "Brush", "Heat lamp"])
+    await expect(button(page, name).locator("svg")).toBeVisible();
   const oil = page.getByLabel("Oil %");
   const acid = page.getByLabel("Acid %");
   const acidSlider = page.getByRole("slider", { name: "Acid slider" });
@@ -119,8 +130,11 @@ test("mobile tutorial, layout, keyboard selection, and solvent boundaries", asyn
     "0",
   );
   await page.getByLabel("Water %").fill("70");
+  await expect(liquid).toHaveAttribute("fill", "rgb(131 181 204)");
   await expect(page.getByText("Add 30 percentage points.")).toBeVisible();
   await oil.fill("80");
+  await expect(liquid).toHaveAttribute("height", "46");
+  await expect(liquid).toHaveAttribute("fill", "rgb(139 182 180)");
   await expect(oil).toHaveValue("30");
   await expect(page.getByLabel("Water %")).toHaveValue("70");
   await expect(acid).toHaveValue("0");
@@ -153,6 +167,24 @@ test("mobile tutorial, layout, keyboard selection, and solvent boundaries", asyn
   await finish(page);
   await openHistory(page, 1);
   await expect(history(page).first().locator("canvas")).toBeVisible();
+});
+
+test("desktop keeps Apply Solvent below the mixer in the right column", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("./");
+  await signIn(page);
+  await button(page, "Close instructions").click();
+  const board = (await page
+    .getByRole("group", { name: "Restoration board" })
+    .boundingBox())!;
+  const mixer = (await page
+    .getByRole("group", { name: "Solvent mixture" })
+    .boundingBox())!;
+  const apply = (await button(page, "Apply Solvent").boundingBox())!;
+  expect(apply.x).toBeGreaterThan(board.x + board.width);
+  expect(apply.y).toBeGreaterThan(mixer.y + mixer.height);
 });
 
 test("completed runs, replay, restart, and player profiles remain isolated", async ({
