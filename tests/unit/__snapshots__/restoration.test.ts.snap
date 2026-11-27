@@ -1,0 +1,24 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`approved content and four-layer progression 1`] = `
+[
+  [
+    "The outer film is loose and dry. Begin with the gentlest treatment.",
+    "Keep acid out of this first mixture.",
+    "Use seven parts water to three parts oil.",
+    "Treat the whole canvas with a soft swab.",
+  ],
+  [
+    "A later repair hides the heart of the landscape.",
+    "The solution is oil-led, but a small acidic note is needed.",
+    "Use two parts water, seven parts oil, and one part acid.",
+    "Use the brush on the four centre cells.",
+  ],
+  [
+    "The final amber veil covers the entire landscape.",
+    "This treatment is acid-led, warmed carefully with a heat lamp.",
+    "Use one part water, two parts oil, and seven parts acid.",
+    "Treat every canvas cell.",
+  ],
+]
+`;

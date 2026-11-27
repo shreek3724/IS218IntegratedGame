@@ -15,3 +15,10 @@ Deferred: game rules and session tests (Phase 2), playable journeys and screen a
 - November 26, 2026, 5:11 p.m. EST — Expected formatting, lint, strict type/Svelte checks, route loading, reloads, and Axe to pass. `npm run format:check`, `npm run lint`, `npm run check`, `npm run test:e2e` (5/5), and `npm run test:a11y` (1/1) passed using the project base path and cached Chromium. The production build and Vitest had already passed in the preceding run. GitHub Actions and live Pages verification were pending push.
 - November 26, 2026, 5:15 p.m. EST — [GitHub Actions run](https://github.com/shreek3724/IS218IntegratedGame/actions/runs/45903433030): expected clean `npm ci`, all seven foundation checks, and deployment to pass. Verify and deploy both passed. The redundant clean install in a local temporary directory was stopped after CI verified it.
 - November 26, 2026, 5:15 p.m. EST — Live Pages `curl` smoke check: expected all five direct routes to return their prerendered headings and the client entry asset to resolve under the project path; all passed. Live browser refresh was not run; local Playwright covered reloads on all five routes.
+
+## Phase 2 — Game Data and Engine
+
+- November 27, 2026, 12:27 p.m. EST — Type/Svelte checks, `npm run test:unit -- -u`, lint, and the project-path build passed as expected; seeded the approved clue snapshot. Browser checks were not run on this pass.
+- November 27, 2026, 12:28 p.m. EST — Expected the complete applicable local suite to pass. Format, lint, strict type/Svelte checks, Vitest (8/8), static build, foundation browser checks (5/5), and foundation Axe (1/1) passed.
+
+Review: run `npm run test:unit` to verify Golden Valley, the internal four-layer fixture, scoring, and in-memory demo session rules. The public preview remains unchanged. Player-facing flows and accessibility are deferred to Phase 3, artwork and PNG to Phase 4, and release smoke checks to Phase 5. Approve Phase 3 to start the playable interface.
