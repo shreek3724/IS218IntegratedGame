@@ -1,0 +1,302 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { goldenValley } from "../../src/lib/content/golden-valley";
+
+const heading = (page: Page, name: string) =>
+  page.getByRole("heading", { name, exact: true });
+const button = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true });
+const link = (page: Page, name: string) =>
+  page.getByRole("link", { name, exact: true });
+const dialog = (page: Page) =>
+  page.getByRole("dialog", { name: "How to Play!" });
+const history = (page: Page) => page.locator("main li");
+
+async function signIn(page: Page, name = "Ada", password = "art-demo") {
+  await page.getByLabel("Sign-in name").fill(name);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await button(page, "Sign in").click();
+}
+
+async function finish(page: Page, recovery = false) {
+  const names = ["Water", "Oil", "Acid"];
+  for (const [index, layer] of goldenValley.layers.entries()) {
+    await expect(heading(page, layer.title)).toBeVisible();
+    for (const name of names) await page.getByLabel(name + " %").fill("0");
+    for (const [part, name] of names.entries())
+      await page.getByLabel(name + " %").fill(String(layer.mixture[part]));
+    if (recovery && index === 0) {
+      await button(page, "Brush").click();
+      await button(page, "Cell 0,0").press("Enter");
+      await button(page, "Apply Solvent").click();
+      await expect(page.getByRole("status")).toHaveText(
+        "Wrong tool for this layer.",
+      );
+      await expect(page.getByLabel("Painting integrity")).toHaveAttribute(
+        "value",
+        "90",
+      );
+    }
+    await button(page, ["Swab", "Brush", "Heat lamp"][index]).click();
+    for (const cell of layer.cells) {
+      await button(page, "Cell " + cell).click();
+      await button(page, "Apply Solvent").click();
+    }
+  }
+  await expect(heading(page, "Results")).toBeVisible();
+  await expect(
+    page.getByText(`Final score: ${recovery ? 93 : 100}/100`),
+  ).toBeVisible();
+}
+
+async function openHistory(page: Page, count: number) {
+  await link(page, "Restoration History").click();
+  await expect(heading(page, "Restoration History")).toBeVisible();
+  await expect(history(page)).toHaveCount(count);
+}
+
+test("prerendered routes guard direct visits and reloads", async ({ page }) => {
+  for (const route of ["./", "game/", "results/", "history/", "profile/"]) {
+    expect((await page.goto(route))?.ok()).toBe(true);
+    await expect(heading(page, "Demo sign-in")).toBeVisible();
+    expect((await page.reload())?.ok()).toBe(true);
+    await expect(heading(page, "Demo sign-in")).toBeVisible();
+  }
+});
+
+test("mobile tutorial, layout, keyboard selection, and solvent boundaries", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./");
+  await signIn(page);
+  await expect(dialog(page)).toBeVisible();
+  await button(page, "Cell 0,0").evaluate((cell) => cell.focus());
+  await expect(button(page, "Close instructions")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await page.mouse.click(1, 1);
+  await expect(dialog(page)).toBeVisible();
+  await button(page, "Close instructions").press("Enter");
+  const integrity = page.getByLabel("Painting integrity");
+  const board = page.getByRole("group", { name: "Restoration board" });
+  expect((await integrity.boundingBox())!.y).toBeLessThan(
+    (await board.boundingBox())!.y,
+  );
+  const reminder = page.getByText(
+    "Select a cell and a tool before applying solvent.",
+  );
+  expect((await reminder.boundingBox())!.y).toBeGreaterThan(
+    (await heading(page, "Current note").boundingBox())!.y,
+  );
+  expect((await reminder.boundingBox())!.y).toBeLessThan(
+    (await button(page, "Swab").boundingBox())!.y,
+  );
+  const apply = button(page, "Apply Solvent");
+  const oil = page.getByLabel("Oil %");
+  const acid = page.getByLabel("Acid %");
+  const acidSlider = page.getByRole("slider", { name: "Acid slider" });
+  await expect(page.getByLabel("Mixture progress")).toHaveAttribute(
+    "value",
+    "0",
+  );
+  await page.getByLabel("Water %").fill("70");
+  await expect(page.getByText("Add 30 percentage points.")).toBeVisible();
+  await oil.fill("80");
+  await expect(oil).toHaveValue("30");
+  await expect(page.getByLabel("Water %")).toHaveValue("70");
+  await expect(acid).toHaveValue("0");
+  await expect(page.getByText("Maximum mixture total is 100%.")).toBeVisible();
+  await expect(page.getByLabel("Mixture progress")).toHaveAttribute(
+    "value",
+    "100",
+  );
+  for (const slider of await page.getByRole("slider").all()) {
+    await expect(slider).toHaveAttribute("min", "0");
+    await expect(slider).toHaveAttribute("max", "100");
+  }
+  await acidSlider.press("ArrowRight");
+  await expect(acidSlider).toHaveValue("0");
+  await oil.fill("29.9");
+  await expect(page.getByText("Add 1 percentage point.")).toBeVisible();
+  await acidSlider.press("ArrowRight");
+  await expect(acid).toHaveValue("1");
+  await expect(apply).toBeDisabled();
+  await button(page, "Cell 0,0").press("Enter");
+  await expect(apply).toBeDisabled();
+  await button(page, "Swab").click();
+  await expect(reminder).toBeVisible();
+  await expect(apply).toBeEnabled();
+  await oil.fill("30");
+  await acid.fill("");
+  await oil.fill("30");
+  await expect(page.getByText("Enter 0 for any blank solvent.")).toBeVisible();
+  await expect(apply).toBeDisabled();
+});
+
+test("completed runs, replay, restart, and player profiles remain isolated", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await expect(page.getByText("Demo password:")).toContainText("art-demo");
+  await signIn(page, "Ada", "wrong");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await signIn(page);
+  await button(page, "Close instructions").click();
+  await openHistory(page, 0);
+  await expect(page.getByText("No completed restorations yet.")).toBeVisible();
+  await link(page, "Game").click();
+  await button(page, "Close instructions").click();
+  await finish(page);
+  await openHistory(page, 1);
+  await expect(history(page).first()).toContainText("Golden Valley — 100/100");
+  await expect(history(page).locator("time")).toHaveAttribute("datetime", /T/);
+  await link(page, "Results").click();
+  await openHistory(page, 1);
+  await link(page, "Results").click();
+  await button(page, "Play again").click();
+  await expect(dialog(page)).toBeVisible();
+  await button(page, "Close instructions").click();
+  await expect(
+    page.getByText("Restoration progress: 0 / 36 treatments"),
+  ).toBeVisible();
+  await finish(page, true);
+  await openHistory(page, 2);
+  await expect(history(page).first()).toContainText("93/100");
+  await link(page, "Results").click();
+  await button(page, "Play again").click();
+  await button(page, "Close instructions").click();
+  await button(page, "Restart Painting").click();
+  await openHistory(page, 2);
+  await link(page, "Edit Profile").click();
+  await page.getByLabel("Display name").fill(" ");
+  await button(page, "Save display name").click();
+  await expect(page.getByText("Enter a display name.")).toBeVisible();
+  await page.getByLabel("Display name").fill("Conservator");
+  await button(page, "Save display name").click();
+  await expect(page.getByText("Signed in as Conservator")).toBeVisible();
+  async function change(
+    current: string,
+    next: string,
+    confirmation: string,
+    success: boolean,
+  ) {
+    await page.getByLabel("Current password").fill(current);
+    await page.getByLabel("New password", { exact: true }).fill(next);
+    await page.getByLabel("Confirm new password").fill(confirmation);
+    await button(page, "Change Demo Password").click();
+    await expect(
+      page.getByText(
+        success
+          ? "Demo password changed."
+          : "Check the current password and enter matching, non-blank new passwords.",
+      ),
+    ).toBeVisible();
+  }
+  await change("wrong", "sample", "sample", false);
+  await change("art-demo", "sample", "different", false);
+  await change("art-demo", "sample", "sample", true);
+  await change("art-demo", "next", "next", false);
+  await change("sample", "next", "next", true);
+  await button(page, "Sign out").click();
+  await signIn(page, "Bea");
+  await button(page, "Close instructions").click();
+  await expect(
+    page.getByText("Restoration progress: 0 / 36 treatments"),
+  ).toBeVisible();
+  await openHistory(page, 0);
+  await link(page, "Game").click();
+  await button(page, "Close instructions").click();
+  await finish(page);
+  await button(page, "Sign out").click();
+  for (const [name, count] of [
+    ["Ada", 2],
+    ["Bea", 1],
+  ] as const) {
+    await signIn(page, name);
+    await button(page, "Close instructions").click();
+    await expect(
+      page.getByText(`Signed in as ${name === "Ada" ? "Conservator" : name}`),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Restoration progress: 0 / 36 treatments"),
+    ).toBeVisible();
+    await openHistory(page, count);
+    if (name === "Ada") await button(page, "Sign out").click();
+  }
+  await page.reload();
+  await expect(heading(page, "Demo sign-in")).toBeVisible();
+  for (const name of ["Ada", "Bea"]) {
+    await signIn(page, name);
+    await button(page, "Close instructions").click();
+    await openHistory(page, 0);
+    await button(page, "Sign out").click();
+  }
+});
+
+test("activity extends expiry; returning to an inactive tab expires without losing history", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("./");
+  await signIn(page);
+  await button(page, "Close instructions").click();
+  await finish(page);
+  const minute = 60_000;
+  const initial = await page.evaluate(() => Date.now());
+  await page.clock.setSystemTime(initial + 14 * minute);
+  await page.keyboard.press("Tab");
+  await page.clock.setSystemTime(initial + 16 * minute);
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(heading(page, "Results")).toBeVisible();
+  await page.clock.setSystemTime(initial + 30 * minute);
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(page.getByRole("status")).toHaveText(
+    "Your session expired. Please sign in again.",
+  );
+  await signIn(page);
+  await button(page, "Close instructions").click();
+  await expect(
+    page.getByText("Restoration progress: 0 / 36 treatments"),
+  ).toBeVisible();
+  await openHistory(page, 1);
+});
+
+test("player screens are accessible and keep data in memory @axe", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    for (const method of ["getItem", "setItem", "removeItem", "clear"] as const)
+      Storage.prototype[method] = () => {
+        throw new Error("Unexpected browser storage access");
+      };
+  });
+  const errors: string[] = [];
+  const requests: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("request", (request) => {
+    if (["fetch", "xhr"].includes(request.resourceType()))
+      requests.push(request.url());
+  });
+  const scan = async () =>
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.goto("./");
+  await scan();
+  await signIn(page);
+  await expect(dialog(page)).toBeVisible();
+  await scan();
+  await button(page, "Close instructions").click();
+  await scan();
+  await finish(page);
+  await scan();
+  await openHistory(page, 1);
+  await scan();
+  await link(page, "Edit Profile").click();
+  await expect(heading(page, "Profile")).toBeVisible();
+  await scan();
+  expect(errors).toEqual([]);
+  expect(requests).toEqual([]);
+});

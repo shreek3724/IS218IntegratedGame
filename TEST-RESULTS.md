@@ -22,3 +22,11 @@ Deferred: game rules and session tests (Phase 2), playable journeys and screen a
 - November 27, 2026, 12:28 p.m. EST — Expected the complete applicable local suite to pass. Format, lint, strict type/Svelte checks, Vitest (8/8), static build, foundation browser checks (5/5), and foundation Axe (1/1) passed.
 
 Review: run `npm run test:unit` to verify Golden Valley, the internal four-layer fixture, scoring, and in-memory demo session rules. The public preview remains unchanged. Player-facing flows and accessibility are deferred to Phase 3, artwork and PNG to Phase 4, and release smoke checks to Phase 5. Approve Phase 3 to start the playable interface.
+
+## Phase 3 — Playable Interface
+
+- November 27, 2026, 12:34–12:36 p.m. EST — Expected type checks and lint to pass; early runs found SvelteKit route/import and lint configuration errors. After corrections, lint, Svelte/TypeScript, Vitest (8/8), and the project-path build passed. Browser and Axe checks were not part of those commands.
+- November 27, 2026, 12:36 p.m. EST — Expected browser and Axe suites to pass. Three of four E2E journeys passed; the tutorial test incorrectly expected a background element to disappear from Playwright's role query. The Axe journey passed across all six screen states. Replaced the tutorial assertion with an actual focus-blocking check.
+- November 27, 2026, 12:37–12:38 p.m. EST — Expected all Phase 3 checks to pass. Formatting, lint, Svelte/TypeScript, 8 unit tests, and the production build passed. An incorrect browser executable path blocked E2E and skipped Axe on the first attempt; the corrected retry passed all 4 E2E journeys and the 6-screen Axe scan.
+
+Review: open the [Pages preview](https://shreek3724.github.io/IS218IntegratedGame/) after deployment and sign in with a nickname and the displayed demo password. Try the tutorial, three-layer restoration, Results, replay, History, and Profile. No owner visual references were used; desktop and mobile direction for all five screens is outstanding. This preview uses native controls and a functional button grid. Canvas artwork and PNG tests remain for Phase 4, and full release smoke tests for Phase 5.
