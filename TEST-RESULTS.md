@@ -33,6 +33,8 @@ Review: open the [Pages preview](https://shreek3724.github.io/IS218IntegratedGam
 
 ## Phase 4 — Artwork and PNG Export
 
+- November 27, 2026, 12:58 p.m. EST — History thumbnail follow-up: formatting, types, lint, static build, and targeted Playwright (2/2, including Axe) passed as expected. The History preview matched the Results image. Unit tests and unrelated browser journeys were not rerun.
+
 - November 27, 2026, 12:49–12:51 p.m. EST — Expected all applicable local checks to pass. Formatting, lint, strict Svelte/TypeScript, 8 unit tests, project-path static build, 4 browser journeys, and the six-state Axe scan passed. The browser tests confirmed that a wrong treatment leaves the Canvas unchanged, a correct treatment reveals artwork, and the PNG matches the restored Canvas.
 
 Review: in the [Pages preview](https://shreek3724.github.io/IS218IntegratedGame/), restore Golden Valley and download its PNG from Results. Check the painting and controls on desktop and mobile and confirm History still lists completed runs. The four owner mockups guided the palette, layout, and framing; Profile follows the shared theme. Full release verification remains for Phase 5.

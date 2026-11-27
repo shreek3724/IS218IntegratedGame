@@ -168,8 +168,13 @@ test("completed runs, replay, restart, and player profiles remain isolated", asy
   await finish(page);
   await openHistory(page, 1);
   await expect(history(page).first()).toContainText("Golden Valley — 100/100");
+  const thumbnail = history(page).first().locator("canvas");
+  const image = (canvas: HTMLCanvasElement) => canvas.toDataURL();
+  await expect(thumbnail).toBeVisible();
+  const restoredPreview = await thumbnail.evaluate(image);
   await expect(history(page).locator("time")).toHaveAttribute("datetime", /T/);
   await link(page, "Results").click();
+  expect(await page.locator("canvas").evaluate(image)).toBe(restoredPreview);
   await openHistory(page, 1);
   await link(page, "Results").click();
   await button(page, "Play again").click();
