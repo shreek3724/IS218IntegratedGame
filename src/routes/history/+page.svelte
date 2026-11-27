@@ -5,9 +5,9 @@
 
 <h1>Restoration History</h1>
 {#if view.history.length}
-  <ul>
+  <ul class="history-list">
     {#each view.history as run (run.runId)}
-      <li>
+      <li class="card">
         {run.title} — {run.score}/100 —
         <time datetime={new Date(run.completedAt).toISOString()}
           >{new Date(run.completedAt).toLocaleString()}</time

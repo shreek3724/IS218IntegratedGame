@@ -1,4 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
+import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { goldenValley } from "../../src/lib/content/golden-valley";
 
@@ -20,12 +21,16 @@ async function signIn(page: Page, name = "Ada", password = "art-demo") {
 
 async function finish(page: Page, recovery = false) {
   const names = ["Water", "Oil", "Acid"];
+  const canvas = page.locator("canvas");
+  const image = () =>
+    canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL());
   for (const [index, layer] of goldenValley.layers.entries()) {
     await expect(heading(page, layer.title)).toBeVisible();
     for (const name of names) await page.getByLabel(name + " %").fill("0");
     for (const [part, name] of names.entries())
       await page.getByLabel(name + " %").fill(String(layer.mixture[part]));
     if (recovery && index === 0) {
+      const before = await image();
       await button(page, "Brush").click();
       await button(page, "Cell 0,0").press("Enter");
       await button(page, "Apply Solvent").click();
@@ -36,17 +41,31 @@ async function finish(page: Page, recovery = false) {
         "value",
         "90",
       );
+      expect(await image()).toBe(before);
     }
     await button(page, ["Swab", "Brush", "Heat lamp"][index]).click();
     for (const cell of layer.cells) {
+      const checkReveal = recovery && index === 0 && cell === "0,0";
+      const before = checkReveal ? await image() : "";
       await button(page, "Cell " + cell).click();
       await button(page, "Apply Solvent").click();
+      if (checkReveal) await expect.poll(image).not.toBe(before);
     }
   }
   await expect(heading(page, "Results")).toBeVisible();
   await expect(
     page.getByText(`Final score: ${recovery ? 93 : 100}/100`),
   ).toBeVisible();
+  if (recovery) {
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      button(page, "Download PNG").click(),
+    ]);
+    expect(download.suggestedFilename()).toBe("golden-valley.png");
+    expect(await readFile(await download.path())).toEqual(
+      Buffer.from((await image()).split(",")[1], "base64"),
+    );
+  }
 }
 
 async function openHistory(page: Page, count: number) {

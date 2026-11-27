@@ -33,42 +33,46 @@
 </script>
 
 <h1>Profile</h1>
-<form onsubmit={rename}>
-  <p>
-    <label>Display name <input name="name" value={view.name ?? ""} /></label>
-  </p>
-  <button>Save display name</button>
-  <p role="status">{nameFeedback}</p>
-</form>
-<h2>Change Demo Password</h2>
-<form onsubmit={changePassword}>
-  <p>
-    <label
-      >Current password <input
-        type="password"
-        name="current"
-        autocomplete="current-password"
-      /></label
-    >
-  </p>
-  <p>
-    <label
-      >New password <input
-        type="password"
-        name="next"
-        autocomplete="new-password"
-      /></label
-    >
-  </p>
-  <p>
-    <label
-      >Confirm new password <input
-        type="password"
-        name="confirmation"
-        autocomplete="new-password"
-      /></label
-    >
-  </p>
-  <button>Change Demo Password</button>
-  <p role="status">{passwordFeedback}</p>
-</form>
+<section class="card">
+  <form onsubmit={rename}>
+    <p>
+      <label>Display name <input name="name" value={view.name ?? ""} /></label>
+    </p>
+    <button>Save display name</button>
+    <p role="status">{nameFeedback}</p>
+  </form>
+</section>
+<section class="card">
+  <h2>Change Demo Password</h2>
+  <form onsubmit={changePassword}>
+    <p>
+      <label
+        >Current password <input
+          type="password"
+          name="current"
+          autocomplete="current-password"
+        /></label
+      >
+    </p>
+    <p>
+      <label
+        >New password <input
+          type="password"
+          name="next"
+          autocomplete="new-password"
+        /></label
+      >
+    </p>
+    <p>
+      <label
+        >Confirm new password <input
+          type="password"
+          name="confirmation"
+          autocomplete="new-password"
+        /></label
+      >
+    </p>
+    <button>Change Demo Password</button>
+    <p role="status">{passwordFeedback}</p>
+  </form>
+</section>

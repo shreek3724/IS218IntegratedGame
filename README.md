@@ -1,6 +1,6 @@
 # Art Conservator
 
-Phase 3 is a playable preview. [V4 specification](SPECV4-Submission.md) is the implementation contract.
+Phase 4 is a playable preview with original Canvas artwork and local PNG export. [V4 specification](SPECV4-Submission.md) is the implementation contract.
 
 ## Run locally
 
@@ -14,7 +14,7 @@ npm run build
 npm run preview
 ```
 
-Open `http://localhost:4173/IS218IntegratedGame/` or the [live preview](https://shreek3724.github.io/IS218IntegratedGame/). Enter a nickname and the displayed demo password, close the tutorial, and use each layer's note to restore Golden Valley. Try Results, replay, History, and Profile. Refreshing clears the demo session and history. Phase 4 adds artwork and PNG export.
+Open `http://localhost:4173/IS218IntegratedGame/` or the [live preview](https://shreek3724.github.io/IS218IntegratedGame/). Enter a nickname and the displayed demo password, close the tutorial, and use each layer's note to restore Golden Valley. Try **Download PNG** on Results, then explore replay, History, and Profile. Refreshing clears the demo session and history.
 
 ## Checks and deployment
 
