@@ -150,6 +150,9 @@ test("mobile tutorial, layout, keyboard selection, and solvent boundaries", asyn
   await oil.fill("30");
   await expect(page.getByText("Enter 0 for any blank solvent.")).toBeVisible();
   await expect(apply).toBeDisabled();
+  await finish(page);
+  await openHistory(page, 1);
+  await expect(history(page).first().locator("canvas")).toBeVisible();
 });
 
 test("completed runs, replay, restart, and player profiles remain isolated", async ({

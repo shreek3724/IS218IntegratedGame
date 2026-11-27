@@ -38,3 +38,8 @@ Review: open the [Pages preview](https://shreek3724.github.io/IS218IntegratedGam
 - November 27, 2026, 12:49–12:51 p.m. EST — Expected all applicable local checks to pass. Formatting, lint, strict Svelte/TypeScript, 8 unit tests, project-path static build, 4 browser journeys, and the six-state Axe scan passed. The browser tests confirmed that a wrong treatment leaves the Canvas unchanged, a correct treatment reveals artwork, and the PNG matches the restored Canvas.
 
 Review: in the [Pages preview](https://shreek3724.github.io/IS218IntegratedGame/), restore Golden Valley and download its PNG from Results. Check the painting and controls on desktop and mobile and confirm History still lists completed runs. The four owner mockups guided the palette, layout, and framing; Profile follows the shared theme. Full release verification remains for Phase 5.
+
+## Phase 5 — Release Verification
+
+- November 27, 2026, 1:09 p.m. EST — Expected the full local suite and public Pages browser suite to pass. Formatting, lint, types, 8 unit tests, static build, 4 local browser journeys, and Axe passed. Public Pages passed 4/5; the wrong-password alert check exposed a pre-hydration sign-in race.
+- November 27, 2026, 1:11 p.m. EST — After gating sign-in until hydration, formatting, lint, types, 8 unit tests, static build, and all 5 local Playwright checks passed. The live rerun requires deployment of the fix.

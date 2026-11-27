@@ -1,8 +1,13 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import { demoPassword } from "../lib/stores/demo";
   import { getView } from "../lib/stores/view.svelte";
   const view = getView();
   let error = $state(false);
+  let ready = $state(false);
+  onMount(() => {
+    ready = true;
+  });
 
   function signIn(event: SubmitEvent) {
     event.preventDefault();
@@ -21,18 +26,19 @@
     </p>{/if}
   <h2>Demo sign-in</h2>
   <form onsubmit={signIn} autocomplete="off">
-    <p><label>Sign-in name <input name="name" /></label></p>
+    <p><label>Sign-in name <input name="name" disabled={!ready} /></label></p>
     <p>
       <label
         >Password <input
           name="password"
           type="password"
+          disabled={!ready}
           aria-describedby="demo-password"
         /></label
       >
     </p>
     <p id="demo-password">Demo password: <code>{demoPassword}</code></p>
-    <button>Sign in</button>
+    <button disabled={!ready}>Sign in</button>
     {#if error}<p role="alert">
         Enter a sign-in name and the displayed demo password.
       </p>{/if}
