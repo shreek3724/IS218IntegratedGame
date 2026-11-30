@@ -16,6 +16,7 @@
         <time datetime={new Date(run.completedAt).toISOString()}
           >{new Date(run.completedAt).toLocaleString()}</time
         >
+        <p>Layer skips: {run.skips}</p>
       </li>
     {/each}
   </ul>

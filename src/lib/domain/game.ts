@@ -1,4 +1,5 @@
 export const tools = ["swab", "brush", "heat_lamp"] as const;
+export const skipLayerPenalty = 20;
 export type Tool = (typeof tools)[number];
 export type Cell = `${number},${number}`;
 export type Mixture = readonly [number | null, number | null, number | null];
@@ -36,6 +37,7 @@ export class GameSession {
   #integrity = 100;
   #attempts = 0;
   #correct = 0;
+  #skips = 0;
   #mixture: Mixture = [0, 0, 0];
   cell: Cell | null = null;
   tool: Tool | null = null;
@@ -59,6 +61,9 @@ export class GameSession {
   }
   get correctMoves() {
     return this.#correct;
+  }
+  get skips() {
+    return this.#skips;
   }
   get mixture(): Mixture {
     return [...this.#mixture];
@@ -109,15 +114,30 @@ export class GameSession {
               )
             ? "wrong-mixture"
             : null;
-    this.#attempts++;
     if (failure) {
+      this.#attempts++;
       this.#integrity = Math.max(0, this.#integrity - layer.penalty);
       return failure;
     }
+    return this.#clearCells(layer, [cell]);
+  }
+
+  skipLayer() {
+    const layer = this.layer;
+    if (!layer) return "unavailable";
+    this.#skips++;
+    this.#integrity = Math.max(0, this.#integrity - skipLayerPenalty);
+    return this.#clearCells(layer, layer.cells);
+  }
+
+  #clearCells(layer: Layer, cells: readonly Cell[]) {
     const cleared = this.#cleared.get(this.#index) ?? new Set<Cell>();
-    cleared.add(cell);
+    const previousCount = cleared.size;
+    for (const cell of cells) cleared.add(cell);
     this.#cleared.set(this.#index, cleared);
-    this.#correct++;
+    const newlyCleared = cleared.size - previousCount;
+    this.#attempts += newlyCleared;
+    this.#correct += newlyCleared;
     if (cleared.size !== layer.cells.length) return "cleared";
     this.#index++;
     return this.complete ? "complete" : "layer-complete";

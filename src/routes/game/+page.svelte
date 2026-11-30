@@ -3,7 +3,12 @@
   import ToolIcon from "../../lib/components/ToolIcon.svelte";
   import PaintingCanvas from "../../lib/components/PaintingCanvas.svelte";
   import Tutorial from "../../lib/components/Tutorial.svelte";
-  import { tools, validMixture, type Cell } from "../../lib/domain/game";
+  import {
+    skipLayerPenalty,
+    tools,
+    validMixture,
+    type Cell,
+  } from "../../lib/domain/game";
   import { getView } from "../../lib/stores/view.svelte";
   const view = getView();
   let tutorial = $state(true);
@@ -42,8 +47,12 @@
     };
   });
 
-  function apply() {
-    const result = view.update((store) => store.apply());
+  function apply(cell?: Cell) {
+    const result = view.update((store) => {
+      const game = store.game;
+      if (cell && game) game.cell = cell;
+      return store.apply();
+    });
     const messages = {
       "wrong-cell": "Wrong cell for this layer.",
       repeated: "This cell is already cleared.",
@@ -56,22 +65,21 @@
     };
     feedback = messages[result];
   }
+
+  function skipLayer() {
+    const result = view.update((store) => store.skipLayer());
+    if (result === "layer-complete") {
+      feedback = `Layer skipped. Next: ${view.game?.layer?.title}.`;
+    }
+  }
 </script>
 
 {#if board}
-  {@const canApply =
-    !!board.cell && !!board.tool && validMixture(board.mixture)}
+  {@const solventReady = !!board.tool && validMixture(board.mixture)}
   {@const integrityColor =
     board.integrity <= 50
       ? `color-mix(in srgb, #c12d32, #e4b900 ${board.integrity * 2}%)`
       : `color-mix(in srgb, #e4b900, #24834b ${(board.integrity - 50) * 2}%)`}
-  {#snippet applyButton(placement: string)}
-    <button
-      class="apply-solvent {placement}"
-      disabled={!canApply}
-      onclick={apply}>Apply Solvent</button
-    >
-  {/snippet}
   <div class="split restoration">
     <section class="card">
       <h1>{board.painting.title}</h1>
@@ -99,6 +107,9 @@
                 <button
                   aria-label="Cell {cell.id}{cell.cleared ? ', cleared' : ''}"
                   aria-pressed={board.cell === cell.id}
+                  ondblclick={() => {
+                    if (solventReady) apply(cell.id);
+                  }}
                   onclick={() =>
                     view.update((store) => {
                       if (store.game) store.game.cell = cell.id;
@@ -109,19 +120,24 @@
           </div>
         </PaintingCanvas>
       </div>
-      {@render applyButton("apply-mobile")}
     </section>
     <div class="restoration-controls">
-      <section
-        class="card restoration-progress"
-        aria-label="Restoration progress"
-      >
-        <p>
-          Restoration progress: {board.correctMoves} / {board.painting.layers.reduce(
-            (total, layer) => total + layer.cells.length,
-            0,
-          )} treatments
-        </p>
+      <section class="card" aria-label="Restoration progress">
+        <div class="progress-actions">
+          <p>
+            Restoration progress: {board.correctMoves} / {board.painting.layers.reduce(
+              (total, layer) => total + layer.cells.length,
+              0,
+            )} treatments
+          </p>
+          <div class="skip-layer">
+            <button aria-describedby="skip-cost" onclick={skipLayer}
+              >Skip Layer</button
+            >
+            <small id="skip-cost">-{skipLayerPenalty}% Painting Integrity</small
+            >
+          </div>
+        </div>
         <ol class="layer-steps" aria-label="Restoration layers">
           {#each board.painting.layers as layer, index (layer.title)}
             <li
@@ -146,6 +162,11 @@
         </p>
         <p>Select a cell and a tool before applying solvent.</p>
       </section>
+      <button
+        class="apply-solvent"
+        disabled={!board.cell || !solventReady}
+        onclick={() => apply()}>Apply Solvent OR Double Click the Box</button
+      >
       <section class="card">
         <fieldset class="tool-picker">
           <legend>Tools</legend>
@@ -178,7 +199,6 @@
             })}
         />
       </section>
-      {@render applyButton("apply-desktop")}
       <div class="restoration-footer">
         <button
           onclick={() => {
@@ -198,6 +218,26 @@
 {/if}
 
 <style>
+  .progress-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: start;
+    gap: 0.5rem 1rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .progress-actions p {
+    flex: 1 1 9rem;
+    margin: 0;
+  }
+
+  .skip-layer {
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+  }
+
   .painting-integrity {
     display: grid;
     grid-template-columns: 1fr auto;
