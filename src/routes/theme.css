@@ -178,7 +178,6 @@ dialog::backdrop {
   margin: 0;
   padding: 1rem 1.25rem;
 }
-.restoration-progress > p,
 .restoration-note > h2 {
   margin-top: 0;
 }
@@ -278,23 +277,11 @@ dialog::backdrop {
   font-weight: 700;
   background: #b7cdb0;
 }
-.apply-mobile {
-  margin-top: 0.85rem;
-}
-.apply-desktop {
-  display: none;
-}
 .restoration-footer > p:empty {
   display: none;
 }
 @media (min-width: 52rem) {
   .restoration {
     grid-template-columns: 1.1fr 1fr;
-  }
-  .apply-mobile {
-    display: none;
-  }
-  .apply-desktop {
-    display: block;
   }
 }

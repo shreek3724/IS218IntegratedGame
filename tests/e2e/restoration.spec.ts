@@ -11,6 +11,8 @@ const link = (page: Page, name: string) =>
   page.getByRole("link", { name, exact: true });
 const dialog = (page: Page) =>
   page.getByRole("dialog", { name: "How to Play!" });
+const applySolvent = (page: Page) =>
+  button(page, "Apply Solvent OR Double Click the Box");
 const history = (page: Page) => page.locator("main li");
 
 async function signIn(page: Page, name = "Ada", password = "art-demo") {
@@ -33,7 +35,7 @@ async function finish(page: Page, recovery = false) {
       const before = await image();
       await button(page, "Brush").click();
       await button(page, "Cell 0,0").press("Enter");
-      await button(page, "Apply Solvent").click();
+      await applySolvent(page).click();
       await expect(page.getByRole("status")).toHaveText(
         "Wrong tool for this layer.",
       );
@@ -48,7 +50,7 @@ async function finish(page: Page, recovery = false) {
       const checkReveal = recovery && index === 0 && cell === "0,0";
       const before = checkReveal ? await image() : "";
       await button(page, "Cell " + cell).click();
-      await button(page, "Apply Solvent").click();
+      await applySolvent(page).click();
       if (checkReveal) await expect.poll(image).not.toBe(before);
     }
   }
@@ -116,7 +118,7 @@ test("tutorial close placement and live restoration indicators", async ({
     name: "Painting integrity",
   });
   const fill = page.locator(".integrity-fill");
-  const apply = button(page, "Apply Solvent");
+  const apply = applySolvent(page);
   await expect(integrity).toHaveAttribute("value", "100");
   await expect(fill).toHaveCSS(
     "background-color",
@@ -175,13 +177,12 @@ test("mobile tutorial, layout, keyboard selection, and solvent boundaries", asyn
   expect((await reminder.boundingBox())!.y).toBeLessThan(
     (await button(page, "Swab").boundingBox())!.y,
   );
-  const apply = button(page, "Apply Solvent");
-  const progress = page.getByRole("region", { name: "Restoration progress" });
+  const apply = applySolvent(page);
   const boardBox = (await board.boundingBox())!;
   const applyBox = (await apply.boundingBox())!;
   expect(applyBox.y).toBeGreaterThan(boardBox.y + boardBox.height);
   expect(applyBox.y + applyBox.height).toBeLessThan(
-    (await progress.boundingBox())!.y,
+    (await button(page, "Swab").boundingBox())!.y,
   );
   const liquid = page.getByTestId("mixture-liquid");
   await expect(liquid).toHaveAttribute("height", "0");
@@ -234,7 +235,7 @@ test("mobile tutorial, layout, keyboard selection, and solvent boundaries", asyn
   await expect(history(page).first().locator("canvas")).toBeVisible();
 });
 
-test("desktop keeps Apply Solvent below the mixer in the right column", async ({
+test("desktop places Apply Solvent above Tools in the right column", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -244,12 +245,47 @@ test("desktop keeps Apply Solvent below the mixer in the right column", async ({
   const board = (await page
     .getByRole("group", { name: "Restoration board" })
     .boundingBox())!;
-  const mixer = (await page
-    .getByRole("group", { name: "Solvent mixture" })
+  const tools = (await page
+    .getByRole("group", { name: "Tools" })
     .boundingBox())!;
-  const apply = (await button(page, "Apply Solvent").boundingBox())!;
+  const apply = (await applySolvent(page).boundingBox())!;
   expect(apply.x).toBeGreaterThan(board.x + board.width);
-  expect(apply.y).toBeGreaterThan(mixer.y + mixer.height);
+  expect(apply.y + apply.height).toBeLessThan(tools.y);
+});
+
+test("double-click treats one cell and skips finish and record a round", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await signIn(page);
+  await button(page, "Close instructions").click();
+  const cell = button(page, "Cell 0,0");
+  const integrity = page.getByLabel("Painting integrity");
+  const skip = button(page, "Skip Layer");
+  await cell.dblclick();
+  await expect(integrity).toHaveAttribute("value", "100");
+  await page.getByLabel("Water %").fill("70");
+  await page.getByLabel("Oil %").fill("30");
+  await button(page, "Swab").click();
+  await cell.dblclick();
+  await expect(page.getByText("Layer objective:")).toContainText("1 / 16");
+  await expect(integrity).toHaveAttribute("value", "100");
+
+  await expect(skip).toHaveAccessibleDescription("-20% Painting Integrity");
+  await skip.click();
+  await expect(heading(page, "Overpaint")).toBeVisible();
+  await expect(page.getByText("Restoration progress:")).toContainText(
+    "16 / 36",
+  );
+  await expect(integrity).toHaveAttribute("value", "80");
+  await skip.click();
+  await expect(heading(page, "Aged Varnish")).toBeVisible();
+  await expect(integrity).toHaveAttribute("value", "60");
+  await skip.click();
+  await expect(heading(page, "Results")).toBeVisible();
+  await expect(page.getByText("Final score: 64/100")).toBeVisible();
+  await openHistory(page, 1);
+  await expect(history(page).first()).toContainText("Layer skips: 3");
 });
 
 test("completed runs, replay, restart, and player profiles remain isolated", async ({

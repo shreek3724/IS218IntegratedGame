@@ -7,6 +7,7 @@ export type Completion = Readonly<{
   runId: number;
   title: string;
   score: number;
+  skips: number;
   completedAt: number;
 }>;
 type Profile = { displayName: string; history: Completion[] };
@@ -92,7 +93,15 @@ export class DemoStore {
     if (this.#active) this.#active.game = this.#newGame();
   }
   apply() {
-    const result = this.game?.apply() ?? "unavailable";
+    return this.#play((game) => game.apply());
+  }
+  skipLayer() {
+    return this.#play((game) => game.skipLayer());
+  }
+  #play(action: (game: GameSession) => ReturnType<GameSession["apply"]>) {
+    const game = this.game;
+    if (!game) return "unavailable";
+    const result = action(game);
     if (result === "complete") this.recordCompletion();
     return result;
   }
@@ -109,6 +118,7 @@ export class DemoStore {
       runId: game.runId,
       title: game.painting.title,
       score: game.score,
+      skips: game.skips,
       completedAt: this.now(),
     });
     return true;

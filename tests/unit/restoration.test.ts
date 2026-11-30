@@ -123,7 +123,7 @@ test("profile changes preserve the original key and completed runs", () => {
   finish(store.game!, () => store.apply());
   expect(store.recordCompletion()).toBe(false);
   expect(store.history).toEqual([
-    { runId: 1, title: "Golden Valley", score: 100, completedAt: 10 },
+    { runId: 1, title: "Golden Valley", score: 100, skips: 0, completedAt: 10 },
   ]);
   store.restart();
   store.restart();
