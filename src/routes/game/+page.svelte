@@ -61,6 +61,10 @@
 {#if board}
   {@const canApply =
     !!board.cell && !!board.tool && validMixture(board.mixture)}
+  {@const integrityColor =
+    board.integrity <= 50
+      ? `color-mix(in srgb, #c12d32, #e4b900 ${board.integrity * 2}%)`
+      : `color-mix(in srgb, #e4b900, #24834b ${(board.integrity - 50) * 2}%)`}
   {#snippet applyButton(placement: string)}
     <button
       class="apply-solvent {placement}"
@@ -71,11 +75,19 @@
   <div class="split restoration">
     <section class="card">
       <h1>{board.painting.title}</h1>
-      <label
-        >Painting integrity <progress max="100" value={board.integrity}
-        ></progress></label
-      >
-      {board.integrity}%
+      <div class="painting-integrity">
+        <label for="painting-integrity">Painting integrity</label>
+        <span class="integrity-value">{board.integrity}%</span>
+        <div
+          class="integrity-track"
+          style:--integrity-level={`${board.integrity}%`}
+          style:--integrity-color={integrityColor}
+        >
+          <progress id="painting-integrity" max="100" value={board.integrity}
+          ></progress>
+          <span class="integrity-fill" aria-hidden="true"></span>
+        </div>
+      </div>
       <div role="group" aria-label="Restoration board">
         <PaintingCanvas painting={board.painting} cleared={board.cleared}>
           <div
@@ -124,11 +136,11 @@
       </section>
       <section class="card restoration-note">
         <h2>{board.layer.title}</h2>
-        <h3>Current note</h3>
+        <h3 class="note-emphasis">Current note</h3>
         <ul>
           {#each board.layer.clues as clue (clue)}<li>{clue}</li>{/each}
         </ul>
-        <p>
+        <p class="note-emphasis">
           Layer objective: {board.rows.flat().filter((cell) => cell.cleared)
             .length} / {board.layer.cells.length} target cells cleared.
         </p>
@@ -184,3 +196,60 @@
       }}
     />{/if}
 {/if}
+
+<style>
+  .painting-integrity {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: 0.35rem 0.5rem;
+    inline-size: min(12rem, 100%);
+  }
+
+  .integrity-value {
+    font-size: 1.25em;
+    font-weight: 700;
+  }
+
+  .integrity-track {
+    grid-column: 1 / -1;
+    position: relative;
+    block-size: 1.25rem;
+    overflow: hidden;
+    border: 1px solid var(--integrity-color);
+    border-radius: 0.5rem;
+    background: #eeeae0;
+    transition: border-color 250ms ease;
+  }
+
+  .integrity-track progress {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    opacity: 0;
+  }
+
+  .integrity-fill {
+    display: block;
+    inline-size: var(--integrity-level);
+    block-size: 100%;
+    background-color: var(--integrity-color);
+    transition:
+      inline-size 250ms ease,
+      background-color 250ms ease;
+  }
+
+  .note-emphasis {
+    font-size: 1.17em;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .integrity-track,
+    .integrity-fill {
+      transition: none;
+    }
+  }
+</style>

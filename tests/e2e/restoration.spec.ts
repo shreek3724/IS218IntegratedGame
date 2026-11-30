@@ -83,6 +83,71 @@ test("prerendered routes guard direct visits and reloads", async ({ page }) => {
   }
 });
 
+test("tutorial close placement and live restoration indicators", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./");
+  await signIn(page);
+  const close = button(page, "Close instructions");
+  const title = heading(page, "How to Play!");
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const closeBox = (await close.boundingBox())!;
+    const titleBox = (await title.boundingBox())!;
+    const dialogBox = (await dialog(page).boundingBox())!;
+    expect(closeBox.x).toBeGreaterThan(titleBox.x + titleBox.width);
+    expect(closeBox.y).toBe(titleBox.y);
+    expect(
+      dialogBox.x + dialogBox.width - closeBox.x - closeBox.width,
+    ).toBeLessThan(32);
+  }
+  await close.click();
+  const objective = page.getByText("Layer objective:");
+  await expect(objective).toContainText("0 / 16 target cells cleared");
+  await expect(objective).toHaveCSS(
+    "font-size",
+    await heading(page, "Current note").evaluate(
+      (element) => getComputedStyle(element).fontSize,
+    ),
+  );
+  await expect(objective).toHaveCSS("font-weight", "700");
+  const integrity = page.getByRole("progressbar", {
+    name: "Painting integrity",
+  });
+  const fill = page.locator(".integrity-fill");
+  const apply = button(page, "Apply Solvent");
+  await expect(integrity).toHaveAttribute("value", "100");
+  await expect(fill).toHaveCSS(
+    "background-color",
+    "color(srgb 0.141176 0.513726 0.294118)",
+  );
+  await page.getByLabel("Water %").fill("70");
+  await page.getByLabel("Oil %").fill("30");
+  await button(page, "Cell 0,0").click();
+  await button(page, "Swab").click();
+  await apply.click();
+  await expect(objective).toContainText("1 / 16 target cells cleared");
+  await button(page, "Cell 1,0").click();
+  await button(page, "Brush").click();
+  for (let remaining = 90; remaining >= 0; remaining -= 10) {
+    await apply.click();
+    await expect(integrity).toHaveAttribute("value", String(remaining));
+    if (remaining === 50) {
+      await expect(fill).toHaveCSS(
+        "background-color",
+        "color(srgb 0.894118 0.72549 0)",
+      );
+    }
+  }
+  await expect(fill).toHaveCSS("width", "0px");
+  await expect(page.locator(".integrity-track")).toHaveCSS(
+    "border-top-color",
+    "color(srgb 0.756863 0.176471 0.196078)",
+  );
+  await expect(page.getByText("0%", { exact: true })).toBeVisible();
+});
+
 test("mobile tutorial, layout, keyboard selection, and solvent boundaries", async ({
   page,
 }) => {

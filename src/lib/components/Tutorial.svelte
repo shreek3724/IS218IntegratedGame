@@ -10,14 +10,16 @@
   aria-labelledby="instructions-title"
   oncancel={(event) => event.preventDefault()}
 >
-  <h2 id="instructions-title">How to Play!</h2>
-  <button
-    aria-label="Close instructions"
-    onclick={() => {
-      dialog.close();
-      onclose();
-    }}>X</button
-  >
+  <div class="tutorial-heading">
+    <h2 id="instructions-title">How to Play!</h2>
+    <button
+      aria-label="Close instructions"
+      onclick={() => {
+        dialog.close();
+        onclose();
+      }}>X</button
+    >
+  </div>
   <ol>
     <li>Read the Note</li>
     <li>Mix the Solvent from the Note</li>
@@ -35,3 +37,22 @@
     </li>
   </ol>
 </dialog>
+
+<style>
+  .tutorial-heading {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  h2 {
+    margin: 0;
+  }
+
+  button {
+    flex: none;
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+  }
+</style>
