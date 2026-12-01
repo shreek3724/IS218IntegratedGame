@@ -6,6 +6,8 @@ Restore Golden Valley, download the finished painting as a PNG, and review compl
 
 Project Record: https://github.com/shreek3724/IS218-Review-1-Plan-Creative-Game/blob/main/project_record.md
 
+I built Art Conservator as a playable simulation and hosted it on GitHub Pages so players, recruiters, and anyone interested can try it easily. It runs entirely in the browser with no backend, using SvelteKit and TypeScript to produce a static site that GitHub Pages can host.
+
 ## Run locally
 
 Use Node.js 24 and npm. Run `npm ci` and `npm run dev` for the development site.
