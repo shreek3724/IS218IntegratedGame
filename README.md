@@ -30,6 +30,8 @@ Set the repository’s **Settings → Pages → Source** to **GitHub Actions**. 
 
 ## Improve & Handoff Section
 
+See the Canvas submission on Review 4 for additional details on the peer review, design decisions, verification, or information you may need or want.
+
 - [Game link](https://shreek3724.github.io/IS218IntegratedGame/)
 - [Game repository](https://github.com/shreek3724/IS218IntegratedGame)
 - [Peer feedback issue #7](https://github.com/shreek3724/IS218IntegratedGame/issues/7)
