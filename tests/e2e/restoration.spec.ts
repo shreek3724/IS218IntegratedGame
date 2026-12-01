@@ -385,12 +385,49 @@ test("completed runs, replay, restart, and player profiles remain isolated", asy
   }
   await page.reload();
   await expect(heading(page, "Demo sign-in")).toBeVisible();
-  for (const name of ["Ada", "Bea"]) {
+  for (const [name, count] of [
+    ["Ada", 2],
+    ["Bea", 1],
+  ] as const) {
     await signIn(page, name);
     await button(page, "Close instructions").click();
-    await openHistory(page, 0);
+    await openHistory(page, count);
     await button(page, "Sign out").click();
   }
+});
+
+test("completed history survives closing and reopening the game", async ({
+  page,
+  context,
+}) => {
+  await page.goto("./");
+  await signIn(page);
+  await button(page, "Close instructions").click();
+  for (let layer = 0; layer < goldenValley.layers.length; layer++)
+    await button(page, "Skip Layer").click();
+  await openHistory(page, 1);
+  await expect(history(page).first()).toContainText("Golden Valley — 64/100");
+  await page.evaluate(() =>
+    localStorage.setItem('art-conservator:history:v1:"Ada":broken', "{"),
+  );
+  await page.close();
+
+  const reopened = await context.newPage();
+  await reopened.goto("./");
+  await signIn(reopened, "Bea");
+  await button(reopened, "Close instructions").click();
+  await openHistory(reopened, 0);
+  await button(reopened, "Sign out").click();
+  await signIn(reopened);
+  await button(reopened, "Close instructions").click();
+  await openHistory(reopened, 1);
+  await expect(history(reopened).first()).toContainText("Layer skips: 3");
+  await link(reopened, "Game").click();
+  await button(reopened, "Close instructions").click();
+  await finish(reopened);
+  await openHistory(reopened, 2);
+  await expect(history(reopened).first()).toContainText("100/100");
+  await expect(history(reopened).last()).toContainText("64/100");
 });
 
 test("activity extends expiry; returning to an inactive tab expires without losing history", async ({
@@ -425,14 +462,15 @@ test("activity extends expiry; returning to an inactive tab expires without losi
   await openHistory(page, 1);
 });
 
-test("player screens are accessible and keep data in memory @axe", async ({
+test("player screens are accessible when browser storage is blocked @axe", async ({
   page,
 }) => {
   await page.addInitScript(() => {
-    for (const method of ["getItem", "setItem", "removeItem", "clear"] as const)
-      Storage.prototype[method] = () => {
-        throw new Error("Unexpected browser storage access");
-      };
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new Error("Browser storage blocked");
+      },
+    });
   });
   const errors: string[] = [];
   const requests: string[] = [];

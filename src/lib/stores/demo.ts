@@ -4,13 +4,38 @@ import { GameSession } from "../domain/game";
 export const demoPassword = "art-demo";
 export const inactivityMs = 15 * 60 * 1000;
 export type Completion = Readonly<{
-  runId: number;
+  runId: string;
   title: string;
   score: number;
   skips: number;
   completedAt: number;
 }>;
 type Profile = { displayName: string; history: Completion[] };
+
+function historyPrefix(name: string) {
+  return `art-conservator:history:v1:${JSON.stringify(name)}:`;
+}
+
+function readRecord(raw: string | null, runId: string): Completion | null {
+  try {
+    const record: Completion | null = JSON.parse(raw ?? "null");
+    if (
+      record?.runId === runId &&
+      typeof record.title === "string" &&
+      typeof record.score === "number" &&
+      Number.isFinite(record.score) &&
+      typeof record.skips === "number" &&
+      Number.isSafeInteger(record.skips) &&
+      typeof record.completedAt === "number" &&
+      Number.isFinite(new Date(record.completedAt).getTime())
+    ) {
+      return record;
+    }
+  } catch {
+    // An unreadable record does not prevent loading other results.
+  }
+  return null;
+}
 
 export class DemoStore {
   #profiles = new Map<string, Profile>();
@@ -20,15 +45,21 @@ export class DemoStore {
     deadline: number;
     game: GameSession;
   } | null = null;
-  #nextRun = 0;
 
-  constructor(private readonly now = Date.now) {}
+  constructor(
+    private readonly now = Date.now,
+    private readonly historyStorage?: () => Storage,
+  ) {}
 
   signIn(name: string, password: string) {
     const key = name.trim();
     if (!key || password !== demoPassword) return false;
-    if (!this.#profiles.has(key))
-      this.#profiles.set(key, { displayName: key, history: [] });
+    const profile = this.#profiles.get(key) ?? {
+      displayName: key,
+      history: [],
+    };
+    this.#loadHistory(key, profile);
+    this.#profiles.set(key, profile);
     this.#active = {
       key,
       password: demoPassword,
@@ -39,7 +70,33 @@ export class DemoStore {
   }
 
   #newGame() {
-    return new GameSession(goldenValley, ++this.#nextRun);
+    return new GameSession(
+      goldenValley,
+      crypto.getRandomValues(new Uint32Array(4)).join("-"),
+    );
+  }
+
+  #loadHistory(name: string, profile: Profile) {
+    try {
+      const storage = this.historyStorage?.();
+      if (!storage) return;
+      const prefix = historyPrefix(name);
+      const records = new Map(profile.history.map((run) => [run.runId, run]));
+      for (let index = 0; index < storage.length; index++) {
+        const key = storage.key(index);
+        if (!key?.startsWith(prefix)) continue;
+        const record = readRecord(
+          storage.getItem(key),
+          key.slice(prefix.length),
+        );
+        if (record) records.set(record.runId, record);
+      }
+      profile.history = [...records.values()].sort(
+        (first, second) => second.completedAt - first.completedAt,
+      );
+    } catch {
+      // Keep the current tab's history when storage is unavailable.
+    }
   }
   signOut() {
     this.#active = null;
@@ -107,20 +164,30 @@ export class DemoStore {
   }
   recordCompletion() {
     const profile = this.#profile;
-    const game = this.#active?.game;
+    const active = this.#active;
     if (
       !profile ||
-      !game?.complete ||
-      profile.history.some((record) => record.runId === game.runId)
+      !active?.game.complete ||
+      profile.history.some((record) => record.runId === active.game.runId)
     )
       return false;
-    profile.history.unshift({
+    const { game, key } = active;
+    const record = {
       runId: game.runId,
       title: game.painting.title,
       score: game.score,
       skips: game.skips,
       completedAt: this.now(),
-    });
+    };
+    profile.history.unshift(record);
+    try {
+      this.historyStorage?.().setItem(
+        historyPrefix(key) + record.runId,
+        JSON.stringify(record),
+      );
+    } catch {
+      // The result is still available in memory for this tab.
+    }
     return true;
   }
 }

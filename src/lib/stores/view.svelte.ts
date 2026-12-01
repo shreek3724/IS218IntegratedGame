@@ -2,7 +2,7 @@ import { createContext } from "svelte";
 import { DemoStore } from "./demo";
 
 export function createView() {
-  const store = new DemoStore();
+  const store = new DemoStore(Date.now, () => localStorage);
   let revision = $state(0);
   let expired = $state(false);
   return {
