@@ -44,7 +44,7 @@ export class GameSession {
 
   constructor(
     readonly painting: Painting,
-    readonly runId: number,
+    readonly runId: string,
   ) {}
 
   get layer() {

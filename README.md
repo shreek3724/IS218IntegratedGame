@@ -20,7 +20,7 @@ npm run build
 npm run preview
 ```
 
-Open `http://localhost:4173/IS218IntegratedGame/` or the [live preview](https://shreek3724.github.io/IS218IntegratedGame/). Enter a nickname and the displayed demo password, close the tutorial, and use each layer's note to restore Golden Valley. Try **Download PNG** on Results, then explore replay, History, and Profile. Refreshing clears the demo session and history.
+Open `http://localhost:4173/IS218IntegratedGame/` or the [live preview](https://shreek3724.github.io/IS218IntegratedGame/). Enter a nickname and the displayed demo password, close the tutorial, and use each layer's note to restore Golden Valley. Try **Download PNG** on Results, then explore replay, History, and Profile. Refreshing or closing the tab ends the demo session. Completed rounds stay in browser storage and reappear when you sign in with the same nickname in the same browser profile.
 
 ## Checks and deployment
 

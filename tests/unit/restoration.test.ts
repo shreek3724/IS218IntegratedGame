@@ -68,14 +68,14 @@ test("approved content and four-layer progression", () => {
     [goldenValley, 36],
     [fixture, 4],
   ] as const) {
-    const game = new GameSession(painting, 1);
+    const game = new GameSession(painting, "run-1");
     finish(game);
     expect([game.correctMoves, game.score]).toEqual([moves, 100]);
   }
 });
 
 test("invalid treatments do not clear cells; integrity floors at zero", () => {
-  const game = new GameSession(goldenValley, 1);
+  const game = new GameSession(goldenValley, "run-1");
   game.cell = "4,4";
   game.tool = "brush";
   expect(game.apply()).toBe("wrong-cell");
@@ -100,7 +100,7 @@ test("mixtures require three whole percentages totaling 100", () => {
   expect(validMixture([70.5, 29.5, 0])).toBe(false);
   expect(validMixture([101, -1, 0])).toBe(false);
   expect(validMixture([70, 20, 0])).toBe(false);
-  const game = new GameSession(goldenValley, 1);
+  const game = new GameSession(goldenValley, "run-1");
   mix(game, [70, 80, 5]);
   expect(game.mixture).toEqual([70, 30, 0]);
 });
@@ -120,27 +120,42 @@ test("profile changes preserve the original key and completed runs", () => {
   expect(store.changePassword(demoPassword, "new", "new")).toBe(true);
   expect(store.changePassword(demoPassword, "next", "next")).toBe(false);
   expect(store.changePassword("new", "next", "next")).toBe(true);
+  const originalRun = store.game!.runId;
   finish(store.game!, () => store.apply());
   expect(store.recordCompletion()).toBe(false);
   expect(store.history).toEqual([
-    { runId: 1, title: "Golden Valley", score: 100, skips: 0, completedAt: 10 },
+    {
+      runId: originalRun,
+      title: "Golden Valley",
+      score: 100,
+      skips: 0,
+      completedAt: 10,
+    },
   ]);
   store.restart();
   store.restart();
   expect(store.history).toHaveLength(1);
   now++;
+  const secondRun = store.game!.runId;
   finish(store.game!, () => store.apply());
-  expect(store.history.map(({ runId }) => runId)).toEqual([3, 1]);
+  expect(store.history.map(({ runId }) => runId)).toEqual([
+    secondRun,
+    originalRun,
+  ]);
   store.signOut();
   expect(store.game).toBeNull();
   expect(store.signIn("Ada", "next")).toBe(false);
   expect(store.signIn("ada", demoPassword)).toBe(true);
   expect(store.history).toEqual([]);
+  const otherRun = store.game!.runId;
   finish(store.game!, () => store.apply());
-  expect(store.history.map(({ runId }) => runId)).toEqual([4]);
+  expect(store.history.map(({ runId }) => runId)).toEqual([otherRun]);
   store.signIn("Ada", demoPassword);
   expect(store.displayName).toBe("Conservator");
-  expect(store.history.map(({ runId }) => runId)).toEqual([3, 1]);
+  expect(store.history.map(({ runId }) => runId)).toEqual([
+    secondRun,
+    originalRun,
+  ]);
   expect(store.game?.attempts).toBe(0);
 });
 
