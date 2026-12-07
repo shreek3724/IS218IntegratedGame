@@ -109,16 +109,6 @@ dialog {
   margin: 5vh auto;
   border-top: 0.5rem solid #cdb9dc;
 }
-.history-list {
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-}
-.history-list .card {
-  margin: 0;
-}
 dialog {
   color: inherit;
   border: 1px solid #78947b;

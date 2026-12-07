@@ -285,7 +285,9 @@ test("double-click treats one cell and skips finish and record a round", async (
   await expect(heading(page, "Results")).toBeVisible();
   await expect(page.getByText("Final score: 64/100")).toBeVisible();
   await openHistory(page, 1);
-  await expect(history(page).first()).toContainText("Layer skips: 3");
+  await expect(history(page).first().locator("dl > div").last()).toHaveText(
+    /Layer skips\s*3/,
+  );
 });
 
 test("completed runs, replay, restart, and player profiles remain isolated", async ({
@@ -303,10 +305,25 @@ test("completed runs, replay, restart, and player profiles remain isolated", asy
   await button(page, "Close instructions").click();
   await finish(page);
   await openHistory(page, 1);
-  await expect(history(page).first()).toContainText("Golden Valley — 100/100");
-  const thumbnail = history(page).first().locator("canvas");
+  const entry = history(page).first();
+  const title = entry.getByRole("heading", { name: "Golden Valley" });
+  await expect(title).toBeVisible();
+  await expect(entry).toContainText("100/100");
+  const thumbnail = entry.locator("canvas");
   const image = (canvas: HTMLCanvasElement) => canvas.toDataURL();
   await expect(thumbnail).toBeVisible();
+  const originalViewport = page.viewportSize()!;
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({ width, height: originalViewport.height });
+    const previewBox = (await thumbnail.boundingBox())!;
+    const titleBox = (await title.boundingBox())!;
+    expect(previewBox.x + previewBox.width).toBeLessThan(titleBox.x);
+    expect(previewBox.width).toBeLessThan(100);
+    expect(
+      await page.locator("body").evaluate((body) => body.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  await page.setViewportSize(originalViewport);
   const restoredPreview = await thumbnail.evaluate(image);
   await expect(history(page).locator("time")).toHaveAttribute("datetime", /T/);
   await link(page, "Results").click();
@@ -406,7 +423,8 @@ test("completed history survives closing and reopening the game", async ({
   for (let layer = 0; layer < goldenValley.layers.length; layer++)
     await button(page, "Skip Layer").click();
   await openHistory(page, 1);
-  await expect(history(page).first()).toContainText("Golden Valley — 64/100");
+  await expect(heading(page, "Golden Valley")).toBeVisible();
+  await expect(history(page).first()).toContainText("64/100");
   await page.evaluate(() =>
     localStorage.setItem('art-conservator:history:v1:"Ada":broken', "{"),
   );
@@ -421,7 +439,9 @@ test("completed history survives closing and reopening the game", async ({
   await signIn(reopened);
   await button(reopened, "Close instructions").click();
   await openHistory(reopened, 1);
-  await expect(history(reopened).first()).toContainText("Layer skips: 3");
+  await expect(history(reopened).first().locator("dl > div").last()).toHaveText(
+    /Layer skips\s*3/,
+  );
   await link(reopened, "Game").click();
   await button(reopened, "Close instructions").click();
   await finish(reopened);
