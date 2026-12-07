@@ -21,7 +21,7 @@
             : "/game"
           : game && route === "/game" && game.complete
             ? "/results"
-            : game && route === "/results" && !game.complete
+            : game && route === "/results" && !view.latestCompletion
               ? "/game"
               : null;
     if (destination) void goto(resolve(destination), { replaceState: true });
@@ -54,10 +54,9 @@
   <header>
     <p>Signed in as {view.name}</p>
     <nav aria-label="Player">
-      {#if view.game?.complete}
+      <button onclick={view.startRound}>Play a Round</button>
+      {#if view.latestCompletion}
         <a href={resolve("/results")}>Results</a>
-      {:else}
-        <a href={resolve("/game")}>Game</a>
       {/if}
       <a href={resolve("/history")}>Restoration History</a>
       <a href={resolve("/profile")}>Edit Profile</a>

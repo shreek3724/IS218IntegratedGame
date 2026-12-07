@@ -12,7 +12,7 @@
   import { getView } from "../../lib/stores/view.svelte";
   const view = getView();
   let tutorial = $state(true);
-  let feedback = $state("");
+  let feedback = $state<{ runId: string; message: string }>();
   const toolLabels = { swab: "Swab", brush: "Brush", heat_lamp: "Heat lamp" };
   const board = $derived.by(() => {
     const game = view.game;
@@ -63,13 +63,18 @@
       complete: "Restoration complete.",
       unavailable: "",
     };
-    feedback = messages[result];
+    showFeedback(messages[result]);
+  }
+
+  function showFeedback(message: string) {
+    const game = view.game;
+    if (game) feedback = { runId: game.runId, message };
   }
 
   function skipLayer() {
     const result = view.update((store) => store.skipLayer());
     if (result === "layer-complete") {
-      feedback = `Layer skipped. Next: ${view.game?.layer?.title}.`;
+      showFeedback(`Layer skipped. Next: ${view.game?.layer?.title}.`);
     }
   }
 </script>
@@ -203,10 +208,14 @@
         <button
           onclick={() => {
             view.update((store) => store.restart());
-            feedback = "Painting restarted.";
+            showFeedback("Painting restarted.");
           }}>Restart Painting</button
         >
-        <p role="status">{feedback}</p>
+        <p role="status">
+          {feedback && feedback.runId === view.game?.runId
+            ? feedback.message
+            : ""}
+        </p>
       </div>
     </div>
   </div>

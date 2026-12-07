@@ -9,6 +9,8 @@ export type Completion = Readonly<{
   score: number;
   skips: number;
   completedAt: number;
+  integrity?: number;
+  clueAccuracy?: number;
 }>;
 type Profile = { displayName: string; history: Completion[] };
 
@@ -126,6 +128,10 @@ export class DemoStore {
   get history(): readonly Completion[] {
     return this.#profile?.history.map((record) => ({ ...record })) ?? [];
   }
+  get latestCompletion(): Completion | null {
+    const record = this.#profile?.history[0];
+    return record ? { ...record } : null;
+  }
 
   rename(name: string) {
     const profile = this.#profile;
@@ -178,6 +184,10 @@ export class DemoStore {
       score: game.score,
       skips: game.skips,
       completedAt: this.now(),
+      integrity: game.integrity,
+      clueAccuracy: game.attempts
+        ? Math.round((game.correctMoves / game.attempts) * 100)
+        : 0,
     };
     profile.history.unshift(record);
     try {

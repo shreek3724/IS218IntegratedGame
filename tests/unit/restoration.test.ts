@@ -130,6 +130,8 @@ test("profile changes preserve the original key and completed runs", () => {
       score: 100,
       skips: 0,
       completedAt: 10,
+      integrity: 100,
+      clueAccuracy: 100,
     },
   ]);
   store.restart();

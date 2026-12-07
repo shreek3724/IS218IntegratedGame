@@ -1,4 +1,6 @@
 import { createContext } from "svelte";
+import { goto } from "$app/navigation";
+import { resolve } from "$app/paths";
 import { DemoStore } from "./demo";
 
 export function createView() {
@@ -18,8 +20,31 @@ export function createView() {
       void revision;
       return store.history;
     },
+    get latestCompletion() {
+      void revision;
+      return store.latestCompletion;
+    },
     get expired() {
       return expired;
+    },
+    startRound() {
+      const game = store.game;
+      if (!game) return;
+      if (
+        !game.complete &&
+        (game.attempts > 0 ||
+          game.tool !== null ||
+          game.cell !== null ||
+          game.mixture.some((part) => part !== 0)) &&
+        !window.confirm(
+          "Start a new round? Your current round will be discarded.",
+        )
+      )
+        return;
+      if (!store.game) return;
+      store.restart();
+      revision++;
+      void goto(resolve("/game"));
     },
     update<Result>(action: (session: DemoStore) => Result) {
       const result = action(store);

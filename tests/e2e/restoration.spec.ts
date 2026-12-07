@@ -301,7 +301,7 @@ test("completed runs, replay, restart, and player profiles remain isolated", asy
   await button(page, "Close instructions").click();
   await openHistory(page, 0);
   await expect(page.getByText("No completed restorations yet.")).toBeVisible();
-  await link(page, "Game").click();
+  await button(page, "Play a Round").click();
   await button(page, "Close instructions").click();
   await finish(page);
   await openHistory(page, 1);
@@ -381,7 +381,7 @@ test("completed runs, replay, restart, and player profiles remain isolated", asy
     page.getByText("Restoration progress: 0 / 36 treatments"),
   ).toBeVisible();
   await openHistory(page, 0);
-  await link(page, "Game").click();
+  await button(page, "Play a Round").click();
   await button(page, "Close instructions").click();
   await finish(page);
   await button(page, "Sign out").click();
@@ -413,6 +413,88 @@ test("completed runs, replay, restart, and player profiles remain isolated", asy
   }
 });
 
+test("Play a Round is available across screens and Results tracks the latest completed round", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'art-conservator:history:v1:"Ada":legacy',
+      JSON.stringify({
+        runId: "legacy",
+        title: "Golden Valley",
+        score: 90,
+        skips: 0,
+        completedAt: 100,
+      }),
+    ),
+  );
+  await signIn(page);
+  await button(page, "Close instructions").click();
+  const play = button(page, "Play a Round");
+  const results = link(page, "Results");
+  const resume = link(page, "Resume Round");
+  const nav = page.getByRole("navigation", { name: "Player" });
+  const progress = page.getByText("Restoration progress:", { exact: false });
+  await expect(play).toBeVisible();
+  await expect(
+    nav.getByRole("link", { name: "Game", exact: true }),
+  ).toHaveCount(0);
+  await expect(resume).toHaveCount(0);
+  await results.click();
+  await expect(resume).toHaveCount(0);
+  await expect(nav.locator("button + a").first()).toHaveText("Results");
+  await expect(page.getByText("Final score: 90/100")).toBeVisible();
+  await expect(
+    page.getByText("Painting integrity:", { exact: false }),
+  ).toHaveCount(0);
+  await play.click();
+  await button(page, "Close instructions").click();
+  await expect(progress).toContainText("0 / 36");
+  await button(page, "Skip Layer").click();
+  await expect(heading(page, "Overpaint")).toBeVisible();
+
+  await results.click();
+  await expect(page.getByText("Final score: 90/100")).toBeVisible();
+  await page.goBack();
+  await button(page, "Close instructions").click();
+  await expect(heading(page, "Overpaint")).toBeVisible();
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await play.click();
+  await expect(heading(page, "Overpaint")).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
+  await play.click();
+  await expect(progress).toContainText("0 / 36");
+
+  await openHistory(page, 1);
+  await expect(resume).toHaveCount(0);
+  await play.click();
+  await button(page, "Close instructions").click();
+  await expect(progress).toContainText("0 / 36");
+  await link(page, "Edit Profile").click();
+  await expect(resume).toHaveCount(0);
+  await play.click();
+  await button(page, "Close instructions").click();
+  await expect(progress).toContainText("0 / 36");
+  for (let layer = 0; layer < goldenValley.layers.length; layer++)
+    await button(page, "Skip Layer").click();
+  await expect(page.getByText("Final score: 64/100")).toBeVisible();
+  await expect(resume).toHaveCount(0);
+  await expect(
+    page.getByText("Painting integrity: 40% · Clue accuracy: 100%"),
+  ).toBeVisible();
+  await openHistory(page, 2);
+  await expect(history(page).first()).toContainText("64/100");
+  await page.reload();
+  await signIn(page);
+  await button(page, "Close instructions").click();
+  await results.click();
+  await expect(page.getByText("Final score: 64/100")).toBeVisible();
+  await expect(
+    page.getByText("Painting integrity: 40% · Clue accuracy: 100%"),
+  ).toBeVisible();
+});
+
 test("completed history survives closing and reopening the game", async ({
   page,
   context,
@@ -442,7 +524,7 @@ test("completed history survives closing and reopening the game", async ({
   await expect(history(reopened).first().locator("dl > div").last()).toHaveText(
     /Layer skips\s*3/,
   );
-  await link(reopened, "Game").click();
+  await button(reopened, "Play a Round").click();
   await button(reopened, "Close instructions").click();
   await finish(reopened);
   await openHistory(reopened, 2);
